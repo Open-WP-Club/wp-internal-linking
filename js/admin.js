@@ -1,3 +1,15 @@
+// Send the nonce with every request this plugin makes to admin-ajax.php.
+jQuery.ajaxPrefilter(function (options) {
+  if (
+    typeof ailAjax !== "undefined" &&
+    options.url === ailAjax.ajaxurl &&
+    typeof options.data === "string" &&
+    options.data.indexOf("_ajax_nonce=") === -1
+  ) {
+    options.data += "&_ajax_nonce=" + encodeURIComponent(ailAjax.nonce);
+  }
+});
+
 jQuery(document).ready(function ($) {
   $("#analyze-all-content").on("click", function (e) {
     e.preventDefault();

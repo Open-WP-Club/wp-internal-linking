@@ -3,7 +3,7 @@
  * Plugin Name:             WordPress Internal Linking
  * Plugin URI:              https://github.com/Open-WP-Club/wp-internal-linking
  * Description:             A plugin to manage and analyze internal linking in WordPress
- * Version:                 0.0.3
+ * Version:                 0.0.4
  * Author:                  Gabriel Kanev
  * Author URI:              https://gkanev.com
  * License:                 GPL-2.0 License
@@ -123,21 +123,21 @@ class Internal_Linking
                 <tbody>
                     <tr>
                         <td><strong>Total analyzed words</strong></td>
-                        <td><?php echo $total_words; ?></td>
+                        <td><?php echo absint($total_words); ?></td>
                     </tr>
                     <tr>
                         <td><strong>Total content items linked</strong></td>
-                        <td><?php echo $total_content_items; ?></td>
+                        <td><?php echo absint($total_content_items); ?></td>
                     </tr>
                     <?php foreach ($content_types as $type => $count): ?>
                         <tr>
-                            <td><strong><?php echo ucfirst($type) . 's linked'; ?></strong></td>
-                            <td><?php echo $count; ?></td>
+                            <td><strong><?php echo esc_html(ucfirst($type) . 's linked'); ?></strong></td>
+                            <td><?php echo absint($count); ?></td>
                         </tr>
                     <?php endforeach; ?>
                     <tr>
                         <td><strong>Blacklisted words</strong></td>
-                        <td><?php echo $blacklist_count; ?></td>
+                        <td><?php echo absint($blacklist_count); ?></td>
                     </tr>
                 </tbody>
             </table>
@@ -176,7 +176,7 @@ class Internal_Linking
                 <?php
                 $stored_analysis = get_option('internal_linking_analysis');
                 if ($stored_analysis) {
-                    echo $this->generate_analysis_table($stored_analysis);
+                    echo wp_kses_post($this->generate_analysis_table($stored_analysis));
                 } else {
                     echo '<p>No analysis data available. Click the button above to start the analysis.</p>';
                 }
@@ -206,6 +206,7 @@ class Internal_Linking
 
     public function create_internal_link_analysis_page()
     {
+        $saved_analysis = get_option('internal_linking_analysis_diagram');
     ?>
         <div class="internal-linking-section">
             <h3>Internal Link Analysis</h3>
@@ -238,26 +239,37 @@ class Internal_Linking
     public function enqueue_admin_scripts($hook)
     {
         if ($hook == 'tools_page_internal-linking') {
-            wp_enqueue_style('internal-linking-admin-styles', plugins_url('css/style.css', __FILE__));
+            wp_enqueue_style('internal-linking-admin-styles', plugins_url('css/style.css', __FILE__), array(), '0.0.4');
             wp_enqueue_script('mermaid', 'https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js', array(), '8.13.10', true);
             wp_enqueue_script('file-saver', 'https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.0/FileSaver.min.js', array(), '2.0.0', true);
-            wp_enqueue_script('internal-linking-admin', plugins_url('js/admin.js', __FILE__), array('jquery'), '1.0', true);
-            wp_enqueue_script('internal-linking-diagram', plugins_url('js/diagram.js', __FILE__), array('jquery', 'mermaid', 'file-saver'), '1.0', true);
+            wp_enqueue_script('internal-linking-admin', plugins_url('js/admin.js', __FILE__), array('jquery'), '0.0.4', true);
+            wp_enqueue_script('internal-linking-diagram', plugins_url('js/diagram.js', __FILE__), array('jquery', 'mermaid', 'file-saver', 'internal-linking-admin'), '0.0.4', true);
             wp_localize_script('internal-linking-admin', 'ailAjax', array(
                 'ajaxurl' => admin_url('admin-ajax.php'),
+                'nonce' => wp_create_nonce('internal_linking'),
                 'savedDiagram' => get_option('internal_linking_diagram', ''),
                 'savedInternalLinkAnalysis' => get_option('internal_linking_analysis_diagram', '')
             ));
         }
     }
 
+    /**
+     * The blacklist is kept in an option. blacklist.php only holds the
+     * defaults: words added to that file were lost with every plugin update.
+     */
     private function get_blacklist()
     {
+        $saved = get_option('internal_linking_blacklist');
+        if (is_array($saved)) {
+            return array_values(array_filter(array_map('strval', $saved), 'strlen'));
+        }
+
         $blacklist_file = plugin_dir_path(__FILE__) . 'blacklist.php';
         if (file_exists($blacklist_file)) {
-            return include $blacklist_file;
+            $defaults = include $blacklist_file;
+            return is_array($defaults) ? array_values($defaults) : array();
         }
-        return array(); // Return an empty array if the file doesn't exist
+        return array();
     }
 
     private function display_blacklist()
@@ -300,15 +312,15 @@ class Internal_Linking
 
         if ($total_pages > 1) {
             echo '<div class="tablenav-pages">';
-            echo paginate_links(array(
+            echo wp_kses_post(paginate_links(array(
                 'base' => add_query_arg('blacklist_page', '%#%'),
                 'format' => '',
-                'prev_text' => __('&laquo;'),
-                'next_text' => __('&raquo;'),
+                'prev_text' => '&laquo;',
+                'next_text' => '&raquo;',
                 'total' => $total_pages,
                 'current' => $page,
                 'add_args' => array('blacklist_search' => $search)
-            ));
+            )));
             echo '</div>';
         }
     }
@@ -316,8 +328,15 @@ class Internal_Linking
     public function get_all_words()
     {
         global $wpdb;
-        $blacklist_pattern = implode('|', array_map('preg_quote', $this->blacklist));
+        // Whole words only: unanchored, 'h' and 'p' left out every word that
+        // contains an h or a p, and 'the' every word that contains "the".
+        $blacklist = array_filter(array_map('strtolower', $this->blacklist), function ($word) {
+            return (bool) preg_match('/^[a-z]+$/', $word);
+        });
+        $blacklist_pattern = $blacklist ? '^(' . implode('|', $blacklist) . ')$' : '^$';
 
+        // $blacklist_pattern holds only [a-z] words joined by |, checked above.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
         $words = $wpdb->get_col("
             SELECT DISTINCT LOWER(word) word FROM (
                 SELECT SUBSTRING_INDEX(SUBSTRING_INDEX(REPLACE(REPLACE(REPLACE(LOWER(post_content), ',' , ' '), '.', ' '), '!', ' '), ' ', n.n), ' ', -1) word
@@ -391,6 +410,7 @@ class Internal_Linking
         if (!current_user_can('manage_options')) {
             wp_die('Unauthorized user');
         }
+        check_ajax_referer('internal_linking');
 
         $words = $this->get_all_words();
         $word_usage = array();
@@ -402,7 +422,8 @@ class Internal_Linking
             }
         }
 
-        update_option('internal_linking_analysis', $word_usage);
+        update_option('internal_linking_analysis', $word_usage, false);
+        self::flush_link_map();
 
         $table_html = $this->generate_analysis_table($word_usage);
         wp_send_json_success($table_html);
@@ -427,38 +448,123 @@ class Internal_Linking
 
     public function add_internal_links($content)
     {
-        if (!is_singular(array('post', 'page'))) {
+        if (!is_singular(array('post', 'page')) || !in_the_loop() || !is_main_query()) {
             return $content;
         }
 
-        $words = $this->get_all_words();
-
-        foreach ($words as $word) {
-            $pattern = '/\b(' . preg_quote($word, '/') . ')\b/i';
-            $replacement = '<a href="' . get_permalink($this->find_post_for_word($word)) . '">$1</a>';
-            $content = preg_replace($pattern, $replacement, $content, 1);
+        $current_id = get_the_ID();
+        $map = $this->get_link_map();
+        if (!$map || '' === trim($content)) {
+            return $content;
         }
 
-        return $content;
+        // Only plain text is linked: never inside a tag, an attribute or an
+        // element where a link does not belong. Running the replacement on the
+        // whole HTML put links inside href and src attributes.
+        $skip_tags = array('a', 'script', 'style', 'code', 'pre', 'textarea', 'button', 'select', 'option', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'figcaption');
+        $parts = preg_split('/(<!--.*?-->|<[^>]+>)/s', $content, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $open = array();
+        $linked = array();
+
+        foreach ($parts as $i => $part) {
+            if ('' === $part) {
+                continue;
+            }
+            if ('<' === $part[0]) {
+                if (preg_match('#^<(/?)([a-z0-9]+)#i', $part, $m)) {
+                    $tag = strtolower($m[2]);
+                    if (in_array($tag, $skip_tags, true)) {
+                        if ('/' === $m[1]) {
+                            $open[$tag] = max(0, ($open[$tag] ?? 0) - 1);
+                        } elseif (!preg_match('#/>$#', $part)) {
+                            $open[$tag] = ($open[$tag] ?? 0) + 1;
+                        }
+                    }
+                }
+                continue;
+            }
+            if (array_sum($open) > 0) {
+                continue;
+            }
+
+            // Text pieces stay strings; links already added become arrays, so
+            // no later word is matched inside them.
+            $segments = array($part);
+            foreach ($map as $word => $targets) {
+                if (isset($linked[$word])) {
+                    continue;
+                }
+                $target = 0;
+                foreach ((array) $targets as $candidate) {
+                    // Never link a post to itself.
+                    if ((int) $candidate !== (int) $current_id) {
+                        $target = (int) $candidate;
+                        break;
+                    }
+                }
+                $url = $target ? get_permalink($target) : '';
+                if (!$url) {
+                    continue;
+                }
+                $pattern = '/\\b(' . preg_quote($word, '/') . ')\\b/iu';
+                foreach ($segments as $k => $segment) {
+                    if (!is_string($segment) || !preg_match($pattern, $segment, $m, PREG_OFFSET_CAPTURE)) {
+                        continue;
+                    }
+                    $start = $m[1][1];
+                    array_splice($segments, $k, 1, array(
+                        substr($segment, 0, $start),
+                        array('<a href="' . esc_url($url) . '">' . $m[1][0] . '</a>'),
+                        substr($segment, $start + strlen($m[1][0])),
+                    ));
+                    $linked[$word] = true;
+                    break;
+                }
+            }
+            $parts[$i] = implode('', array_map(function ($segment) {
+                return is_array($segment) ? $segment[0] : $segment;
+            }, $segments));
+        }
+
+        return implode('', $parts);
     }
 
-    private function find_post_for_word($word)
+    /**
+     * Word => post IDs to link to, built once and cached. It used to be built
+     * on every page view, with one search query for each word.
+     *
+     * @return array<string, int[]>
+     */
+    private function get_link_map()
     {
-        $args = array(
-            'post_type' => array('post', 'page'),
-            'post_status' => 'publish',
-            'posts_per_page' => 1,
-            's' => $word,
-            'orderby' => 'relevance',
-        );
-
-        $query = new WP_Query($args);
-
-        if ($query->have_posts()) {
-            return $query->posts[0]->ID;
+        $map = get_transient('internal_linking_link_map');
+        if (is_array($map)) {
+            return $map;
         }
 
-        return null;
+        $map = array();
+        foreach ($this->get_all_words() as $word) {
+            $query = new WP_Query(array(
+                'post_type' => array('post', 'page'),
+                'post_status' => 'publish',
+                'posts_per_page' => 2,
+                's' => $word,
+                'orderby' => 'relevance',
+                'fields' => 'ids',
+                'no_found_rows' => true,
+            ));
+            if ($query->posts) {
+                $map[$word] = array_map('intval', $query->posts);
+            }
+        }
+
+        set_transient('internal_linking_link_map', $map, 12 * HOUR_IN_SECONDS);
+        return $map;
+    }
+
+    public static function flush_link_map()
+    {
+        delete_transient('internal_linking_link_map');
     }
 
     public function generate_content_relationship_map()
@@ -466,6 +572,7 @@ class Internal_Linking
         if (!current_user_can('manage_options')) {
             wp_die('Unauthorized user');
         }
+        check_ajax_referer('internal_linking');
 
         $words = $this->get_all_words();
         $diagram = "graph TD\n";
@@ -513,6 +620,7 @@ class Internal_Linking
         if (!current_user_can('manage_options')) {
             wp_die('Unauthorized user');
         }
+        check_ajax_referer('internal_linking');
 
         delete_option('internal_linking_diagram');
         wp_send_json_success();
@@ -523,6 +631,7 @@ class Internal_Linking
         if (!current_user_can('manage_options')) {
             wp_die('Unauthorized user');
         }
+        check_ajax_referer('internal_linking');
 
         $args = array(
             'post_type' => array('post', 'page'),
@@ -572,6 +681,7 @@ class Internal_Linking
         if (!current_user_can('manage_options')) {
             wp_die('Unauthorized user');
         }
+        check_ajax_referer('internal_linking');
 
         delete_option('internal_linking_analysis_diagram');
         wp_send_json_success();
@@ -635,8 +745,12 @@ class Internal_Linking
         if (!current_user_can('manage_options')) {
             wp_die('Unauthorized user');
         }
+        check_ajax_referer('internal_linking');
 
-        $word = sanitize_text_field($_POST['word']);
+        $word = isset($_POST['word']) ? strtolower(sanitize_text_field(wp_unslash($_POST['word']))) : '';
+        if ('' === $word) {
+            wp_send_json_error('Empty word');
+        }
         if (!in_array($word, $this->blacklist)) {
             $this->blacklist[] = $word;
             $this->update_blacklist();
@@ -651,8 +765,9 @@ class Internal_Linking
         if (!current_user_can('manage_options')) {
             wp_die('Unauthorized user');
         }
+        check_ajax_referer('internal_linking');
 
-        $word = sanitize_text_field($_POST['word']);
+        $word = isset($_POST['word']) ? sanitize_text_field(wp_unslash($_POST['word'])) : '';
         $key = array_search($word, $this->blacklist);
         if ($key !== false) {
             unset($this->blacklist[$key]);
@@ -668,6 +783,7 @@ class Internal_Linking
         if (!current_user_can('manage_options')) {
             wp_die('Unauthorized user');
         }
+        check_ajax_referer('internal_linking');
 
         $search = isset($_POST['search']) ? sanitize_text_field($_POST['search']) : '';
         $page = isset($_POST['page']) ? intval($_POST['page']) : 1;
@@ -706,9 +822,8 @@ class Internal_Linking
 
     private function update_blacklist()
     {
-        $blacklist_file = plugin_dir_path(__FILE__) . 'blacklist.php';
-        $blacklist_content = "<?php\nreturn " . var_export(array_values($this->blacklist), true) . ";\n";
-        file_put_contents($blacklist_file, $blacklist_content);
+        update_option('internal_linking_blacklist', array_values($this->blacklist), false);
+        self::flush_link_map();
     }
 }
 
@@ -720,3 +835,7 @@ function run_internal_linking()
 
 // Hook to WordPress init action
 add_action('init', 'run_internal_linking');
+
+// Rebuild the link map when content changes.
+add_action('save_post', array('Internal_Linking', 'flush_link_map'));
+add_action('deleted_post', array('Internal_Linking', 'flush_link_map'));

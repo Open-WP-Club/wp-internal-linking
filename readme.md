@@ -48,6 +48,12 @@ After activation, you can find the Internal Linking menu under the Tools section
 2. Use the interface to add or remove words from the blacklist.
 3. Search functionality is available to easily find words in the blacklist.
 
+The blacklist is saved in the database, so plugin updates keep it. `blacklist.php` only holds the default words. A blacklisted word is excluded as a whole word: `the` excludes "the", not "other".
+
+### Automatic links
+
+On single posts and pages, the first use of each analysed word in the text is linked to the most relevant other post or page. Only plain text is linked: never text inside existing links, headings, code or HTML attributes, and never a link from a post to itself. The word map is cached for 12 hours and rebuilt when content or the blacklist changes.
+
 ## Requirements
 
 - WordPress 6.0 or higher
