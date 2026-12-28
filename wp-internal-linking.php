@@ -8,9 +8,10 @@
  * Author URI:              https://gkanev.com
  * License:                 GPL-2.0 License
  * Requires Plugins:        
- * Requires at least:       6.0
- * Requires PHP:            7.4
+ * Requires at least:       6.8
+ * Requires PHP:            8.2
  * Tested up to:            7.1.4
+ * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  */
 
 // Don't allow direct access to the plugin file

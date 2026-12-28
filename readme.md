@@ -56,8 +56,8 @@ On single posts and pages, the first use of each analysed word in the text is li
 
 ## Requirements
 
-- WordPress 6.0 or higher
-- PHP 7.4 or higher
+- WordPress 6.8 or higher
+- PHP 8.2 or higher
 
 <!-- OPENWPCLUB_SPONSORS_START -->
 ## Open-source supporters
