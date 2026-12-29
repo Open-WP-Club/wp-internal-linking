@@ -7,7 +7,6 @@
  * Author:                  Gabriel Kanev
  * Author URI:              https://gkanev.com
  * License:                 GPL-2.0 License
- * Requires Plugins:        
  * Requires at least:       6.8
  * Requires PHP:            8.2
  * Tested up to:            7.1.4
@@ -21,6 +20,18 @@ if (!defined('ABSPATH')) {
 
 class Internal_Linking
 {
+    /** Option that holds the word => post IDs map used on the front end. */
+    const MAP_OPTION = 'internal_linking_link_map';
+
+    /** Cron event that rebuilds the map in the background. */
+    const MAP_EVENT = 'internal_linking_build_link_map';
+
+    /** Only the first this many words of each post are read, as before. */
+    const WORDS_PER_POST = 100;
+
+    /** Posts read from the database per query when collecting words. */
+    const BATCH = 200;
+
     private $options;
     private $blacklist;
     private $blacklist_per_page = 20;
@@ -36,6 +47,7 @@ class Internal_Linking
         add_action('wp_ajax_analyze_all_content', array($this, 'analyze_all_content'));
         add_action('wp_ajax_analyze_internal_links', array($this, 'analyze_internal_links'));
         add_action('wp_ajax_delete_internal_link_analysis', array($this, 'delete_internal_link_analysis'));
+        add_action(self::MAP_EVENT, array($this, 'build_link_map'));
 
         $this->options = get_option('internal_linking_options');
         $this->blacklist = $this->get_blacklist();
@@ -326,38 +338,67 @@ class Internal_Linking
         }
     }
 
+    /**
+     * Distinct words used in published posts and pages, for linking.
+     *
+     * Reads the posts in batches and splits them in PHP. It used to be one
+     * SQL query that cross-joined every post with a table of 100 numbers.
+     *
+     * @return string[]
+     */
     public function get_all_words()
     {
         global $wpdb;
-        // Whole words only: unanchored, 'h' and 'p' left out every word that
-        // contains an h or a p, and 'the' every word that contains "the".
-        $blacklist = array_filter(array_map('strtolower', $this->blacklist), function ($word) {
-            return (bool) preg_match('/^[a-z]+$/', $word);
-        });
-        $blacklist_pattern = $blacklist ? '^(' . implode('|', $blacklist) . ')$' : '^$';
 
-        // $blacklist_pattern holds only [a-z] words joined by |, checked above.
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, PluginCheck.Security.DirectDB.UnescapedDBParameter, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $words = $wpdb->get_col("
-            SELECT DISTINCT LOWER(word) word FROM (
-                SELECT SUBSTRING_INDEX(SUBSTRING_INDEX(REPLACE(REPLACE(REPLACE(LOWER(post_content), ',' , ' '), '.', ' '), '!', ' '), ' ', n.n), ' ', -1) word
-                FROM {$wpdb->posts} p
-                CROSS JOIN (
-                    SELECT a.N + b.N * 10 + 1 n
-                    FROM (SELECT 0 AS N UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) a
-                    CROSS JOIN (SELECT 0 AS N UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) b
-                    ORDER BY n
-                ) n
-                WHERE n.n <= 1 + (LENGTH(post_content) - LENGTH(REPLACE(post_content, ' ', '')))
-                AND (post_type = 'post' OR post_type = 'page') AND post_status = 'publish'
-            ) words
-            WHERE LENGTH(word) > 3
-            AND word NOT REGEXP '{$blacklist_pattern}'
-            AND word REGEXP '^[a-zA-Z]+$'
-            ORDER BY word
-        ");
+        $words = array();
+        $after = 0;
+        do {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+            $rows = $wpdb->get_results($wpdb->prepare(
+                "SELECT ID, post_content FROM {$wpdb->posts}
+                WHERE post_type IN ('post', 'page') AND post_status = 'publish' AND ID > %d
+                ORDER BY ID ASC LIMIT %d",
+                $after,
+                self::BATCH
+            ));
+            foreach ($rows as $row) {
+                $after = (int) $row->ID;
+                foreach (self::words_in_content((string) $row->post_content, $this->blacklist) as $word) {
+                    $words[$word] = true;
+                }
+            }
+        } while (count($rows) === self::BATCH);
 
+        $words = array_keys($words);
+        sort($words, SORT_STRING);
         return $words;
+    }
+
+    /**
+     * The words of one post that can become links: from its first 100
+     * space-separated words, after commas, full stops and exclamation marks
+     * become spaces, the lowercase ones longer than three letters, made only
+     * of a-z, that are not blacklisted. Whole words only: 'the' in the
+     * blacklist does not drop "there".
+     *
+     * @param string[] $blacklist
+     * @return string[]
+     */
+    public static function words_in_content($content, array $blacklist)
+    {
+        $blocked = array();
+        foreach ($blacklist as $word) {
+            $blocked[strtolower((string) $word)] = true;
+        }
+
+        $text = str_replace(array(',', '.', '!'), ' ', strtolower($content));
+        $words = array();
+        foreach (array_slice(explode(' ', $text), 0, self::WORDS_PER_POST) as $word) {
+            if (strlen($word) > 3 && preg_match('/^[a-z]+$/', $word) && !isset($blocked[$word])) {
+                $words[$word] = true;
+            }
+        }
+        return array_keys($words);
     }
 
     private function find_content_for_word($word)
@@ -367,6 +408,9 @@ class Internal_Linking
             'post_status' => 'publish',
             'posts_per_page' => -1,
             's' => $word,
+            'no_found_rows' => true,
+            'update_post_meta_cache' => false,
+            'update_post_term_cache' => false,
         );
 
         $query = new WP_Query($args);
@@ -495,22 +539,15 @@ class Internal_Linking
                 if (isset($linked[$word])) {
                     continue;
                 }
-                $target = 0;
-                foreach ((array) $targets as $candidate) {
-                    // Never link a post to itself.
-                    if ((int) $candidate !== (int) $current_id) {
-                        $target = (int) $candidate;
-                        break;
-                    }
-                }
-                $url = $target ? get_permalink($target) : '';
-                if (!$url) {
-                    continue;
-                }
                 $pattern = '/\\b(' . preg_quote($word, '/') . ')\\b/iu';
                 foreach ($segments as $k => $segment) {
                     if (!is_string($segment) || !preg_match($pattern, $segment, $m, PREG_OFFSET_CAPTURE)) {
                         continue;
+                    }
+                    // The permalink is looked up only for a word that occurs.
+                    $url = self::target_url($targets, $current_id);
+                    if (!$url) {
+                        break;
                     }
                     $start = $m[1][1];
                     array_splice($segments, $k, 1, array(
@@ -531,18 +568,44 @@ class Internal_Linking
     }
 
     /**
-     * Word => post IDs to link to, built once and cached. It used to be built
-     * on every page view, with one search query for each word.
+     * Permalink of the first target that is not the current post.
+     */
+    private static function target_url($targets, $current_id)
+    {
+        foreach ((array) $targets as $candidate) {
+            // Never link a post to itself.
+            if ((int) $candidate !== (int) $current_id) {
+                return get_permalink((int) $candidate) ?: '';
+            }
+        }
+        return '';
+    }
+
+    /**
+     * Word => post IDs to link to.
+     *
+     * The map is built by a background cron event, never while a visitor
+     * waits: building it runs one search for every word on the site. Until
+     * the first build has run, posts are shown without the extra links.
      *
      * @return array<string, int[]>
      */
     private function get_link_map()
     {
-        $map = get_transient('internal_linking_link_map');
+        $map = get_option(self::MAP_OPTION, null);
         if (is_array($map)) {
             return $map;
         }
 
+        self::schedule_build();
+        return array();
+    }
+
+    /**
+     * Build the word => post IDs map and store it. Runs from cron.
+     */
+    public function build_link_map()
+    {
         $map = array();
         foreach ($this->get_all_words() as $word) {
             $query = new WP_Query(array(
@@ -559,13 +622,42 @@ class Internal_Linking
             }
         }
 
-        set_transient('internal_linking_link_map', $map, 12 * HOUR_IN_SECONDS);
+        update_option(self::MAP_OPTION, $map, false);
         return $map;
+    }
+
+    /**
+     * Rebuild the map in the background, about a minute from now, so a burst
+     * of edits leads to one rebuild. The current map stays in use meanwhile.
+     */
+    public static function schedule_build()
+    {
+        if (!wp_next_scheduled(self::MAP_EVENT)) {
+            wp_schedule_single_event(time() + MINUTE_IN_SECONDS, self::MAP_EVENT);
+        }
     }
 
     public static function flush_link_map()
     {
-        delete_transient('internal_linking_link_map');
+        self::schedule_build();
+    }
+
+    /**
+     * Rebuild after a post or page changes; not for revisions, autosaves or
+     * other post types, which do not change the map.
+     *
+     * @param int          $post_id
+     * @param WP_Post|null $post
+     */
+    public static function content_changed($post_id, $post = null)
+    {
+        if (wp_is_post_revision($post_id) || wp_is_post_autosave($post_id)) {
+            return;
+        }
+        $type = $post instanceof WP_Post ? $post->post_type : get_post_type($post_id);
+        if (in_array($type, array('post', 'page'), true)) {
+            self::schedule_build();
+        }
     }
 
     public function generate_content_relationship_map()
@@ -634,43 +726,42 @@ class Internal_Linking
         }
         check_ajax_referer('internal_linking');
 
-        $args = array(
-            'post_type' => array('post', 'page'),
-            'post_status' => 'publish',
-            'posts_per_page' => -1,
-        );
-
-        $query = new WP_Query($args);
         $link_data = array();
+        $site_url = get_site_url();
+        $page = 1;
+        do {
+            // One batch at a time: loading every post at once ran out of memory on big sites.
+            $query = new WP_Query(array(
+                'post_type' => array('post', 'page'),
+                'post_status' => 'publish',
+                'posts_per_page' => self::BATCH,
+                'paged' => $page++,
+                'orderby' => 'ID',
+                'order' => 'ASC',
+                'no_found_rows' => true,
+                'update_post_meta_cache' => false,
+                'update_post_term_cache' => false,
+            ));
 
-        if ($query->have_posts()) {
-            while ($query->have_posts()) {
-                $query->the_post();
-                $post_id = get_the_ID();
-                $post_title = get_the_title();
-                $post_content = get_the_content();
-
-                preg_match_all('/<a\s[^>]*href=([\'"])(.*?)\1[^>]*>(.*?)<\/a>/i', $post_content, $matches);
+            foreach ($query->posts as $post) {
+                preg_match_all('/<a\s[^>]*href=([\'"])(.*?)\1[^>]*>(.*?)<\/a>/i', $post->post_content, $matches);
 
                 foreach ($matches[2] as $index => $url) {
-                    if (strpos($url, get_site_url()) !== false) {
-                        $link_text = strip_tags($matches[3][$index]);
+                    if (strpos($url, $site_url) !== false) {
                         $target_post_id = url_to_postid($url);
                         if ($target_post_id) {
                             $link_data[] = array(
-                                'source' => $post_id,
-                                'source_title' => $post_title,
+                                'source' => $post->ID,
+                                'source_title' => get_the_title($post),
                                 'target' => $target_post_id,
                                 'target_title' => get_the_title($target_post_id),
-                                'link_text' => $link_text
+                                'link_text' => wp_strip_all_tags($matches[3][$index])
                             );
                         }
                     }
                 }
             }
-        }
-
-        wp_reset_postdata();
+        } while (count($query->posts) === self::BATCH);
 
         $diagram = $this->generate_internal_link_diagram($link_data);
         update_option('internal_linking_analysis_diagram', $diagram);
@@ -837,6 +928,6 @@ function run_internal_linking()
 // Hook to WordPress init action
 add_action('init', 'run_internal_linking');
 
-// Rebuild the link map when content changes.
-add_action('save_post', array('Internal_Linking', 'flush_link_map'));
-add_action('deleted_post', array('Internal_Linking', 'flush_link_map'));
+// Rebuild the link map when posts or pages change.
+add_action('save_post', array('Internal_Linking', 'content_changed'), 10, 2);
+add_action('deleted_post', array('Internal_Linking', 'content_changed'), 10, 2);
