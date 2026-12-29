@@ -48,6 +48,7 @@ class Internal_Linking
         add_action('wp_ajax_analyze_internal_links', array($this, 'analyze_internal_links'));
         add_action('wp_ajax_delete_internal_link_analysis', array($this, 'delete_internal_link_analysis'));
         add_action(self::MAP_EVENT, array($this, 'build_link_map'));
+        add_action('admin_post_internal_linking_keep_data', array($this, 'save_keep_data'));
 
         $this->options = get_option('internal_linking_options');
         $this->blacklist = $this->get_blacklist();
@@ -174,8 +175,31 @@ class Internal_Linking
                     <button id="add-blacklist-word" class="button">Add to Blacklist</button>
                 </div>
             </div>
+
+            <h3><?php esc_html_e('Uninstall', 'wp-internal-linking'); ?></h3>
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+                <input type="hidden" name="action" value="internal_linking_keep_data">
+                <?php wp_nonce_field('internal_linking_keep_data'); ?>
+                <label>
+                    <input type="checkbox" name="internal_linking_keep_data" value="yes" <?php checked('yes', get_option('internal_linking_keep_data')); ?>>
+                    <?php esc_html_e('Keep data when the plugin is deleted', 'wp-internal-linking'); ?>
+                </label>
+                <p class="description"><?php esc_html_e('When unticked, deleting the plugin from the Plugins screen also removes its settings and data.', 'wp-internal-linking'); ?></p>
+                <p><button type="submit" class="button"><?php esc_html_e('Save', 'wp-internal-linking'); ?></button></p>
+            </form>
         </div>
     <?php
+    }
+
+    public function save_keep_data()
+    {
+        if (!current_user_can('manage_options')) {
+            wp_die('Unauthorized user');
+        }
+        check_admin_referer('internal_linking_keep_data');
+        update_option('internal_linking_keep_data', isset($_POST['internal_linking_keep_data']) ? 'yes' : 'no', false);
+        wp_safe_redirect(wp_get_referer() ?: admin_url('tools.php?page=internal-linking'));
+        exit;
     }
 
     public function create_word_usage_page()
