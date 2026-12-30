@@ -67,18 +67,19 @@ class Internal_Linking {
 	}
 
 	public function create_main_page() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only picks the tab to show.
+		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
 		?>
 		<div class="wrap">
 			<h1>Internal Linking</h1>
 			<h2 class="nav-tab-wrapper">
-				<a href="?page=internal-linking" class="nav-tab <?php echo ( $_GET['page'] === 'internal-linking' && ! isset( $_GET['tab'] ) ) ? 'nav-tab-active' : ''; ?>">Overview</a>
-				<a href="?page=internal-linking&tab=word-usage" class="nav-tab <?php echo ( isset( $_GET['tab'] ) && $_GET['tab'] === 'word-usage' ) ? 'nav-tab-active' : ''; ?>">Word Usage</a>
-				<a href="?page=internal-linking&tab=content-relationship-map" class="nav-tab <?php echo ( isset( $_GET['tab'] ) && $_GET['tab'] === 'content-relationship-map' ) ? 'nav-tab-active' : ''; ?>">Content Relationship Map</a>
-				<a href="?page=internal-linking&tab=internal-link-analysis" class="nav-tab <?php echo ( isset( $_GET['tab'] ) && $_GET['tab'] === 'internal-link-analysis' ) ? 'nav-tab-active' : ''; ?>">Internal Link Analysis</a>
+				<a href="?page=internal-linking" class="nav-tab <?php echo '' === $tab ? 'nav-tab-active' : ''; ?>">Overview</a>
+				<a href="?page=internal-linking&tab=word-usage" class="nav-tab <?php echo 'word-usage' === $tab ? 'nav-tab-active' : ''; ?>">Word Usage</a>
+				<a href="?page=internal-linking&tab=content-relationship-map" class="nav-tab <?php echo 'content-relationship-map' === $tab ? 'nav-tab-active' : ''; ?>">Content Relationship Map</a>
+				<a href="?page=internal-linking&tab=internal-link-analysis" class="nav-tab <?php echo 'internal-link-analysis' === $tab ? 'nav-tab-active' : ''; ?>">Internal Link Analysis</a>
 			</h2>
 			<div class="internal-linking-content">
 				<?php
-				$tab = isset( $_GET['tab'] ) ? $_GET['tab'] : '';
 				switch ( $tab ) {
 					case 'word-usage':
 						$this->create_word_usage_page();
@@ -303,8 +304,11 @@ class Internal_Linking {
 	}
 
 	private function display_blacklist() {
+		// Read-only list paging and search.
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
 		$page   = isset( $_GET['blacklist_page'] ) ? intval( $_GET['blacklist_page'] ) : 1;
-		$search = isset( $_GET['blacklist_search'] ) ? sanitize_text_field( $_GET['blacklist_search'] ) : '';
+		$search = isset( $_GET['blacklist_search'] ) ? sanitize_text_field( wp_unslash( $_GET['blacklist_search'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		$filtered_blacklist = array_filter(
 			$this->blacklist,
@@ -331,8 +335,11 @@ class Internal_Linking {
 	}
 
 	private function display_blacklist_pagination() {
+		// Read-only list paging and search.
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended
 		$page   = isset( $_GET['blacklist_page'] ) ? intval( $_GET['blacklist_page'] ) : 1;
-		$search = isset( $_GET['blacklist_search'] ) ? sanitize_text_field( $_GET['blacklist_search'] ) : '';
+		$search = isset( $_GET['blacklist_search'] ) ? sanitize_text_field( wp_unslash( $_GET['blacklist_search'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		$filtered_blacklist = array_filter(
 			$this->blacklist,
@@ -907,7 +914,7 @@ class Internal_Linking {
 		}
 		check_ajax_referer( 'internal_linking' );
 
-		$search = isset( $_POST['search'] ) ? sanitize_text_field( $_POST['search'] ) : '';
+		$search = isset( $_POST['search'] ) ? sanitize_text_field( wp_unslash( $_POST['search'] ) ) : '';
 		$page   = isset( $_POST['page'] ) ? intval( $_POST['page'] ) : 1;
 
 		$filtered_blacklist = array_filter(
