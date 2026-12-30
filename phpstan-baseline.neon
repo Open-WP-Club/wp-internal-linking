@@ -1,0 +1,19 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Parameter \#1 \$args of function paginate_links expects array\{base\?\: string, format\?\: string, total\?\: int, current\?\: int, aria_current\?\: string, show_all\?\: bool, end_size\?\: int, mid_size\?\: int, \.\.\.\}, array\{base\: string, format\: '''', prev_text\: ''&laquo;'', next_text\: ''&raquo;'', total\: float\<1\.0000000000000002, max\>, current\: int, add_args\: array\{blacklist_search\: string\}\} given\.$#'
+			identifier: argument.type
+			count: 1
+			path: wp-internal-linking.php
+
+		-
+			message: '#^Parameter \#2 \$callback of function array_filter expects \(callable\(string\)\: bool\)\|null, ''strlen'' given\.$#'
+			identifier: argument.type
+			count: 1
+			path: wp-internal-linking.php
+
+		-
+			message: '#^Property Internal_Linking\:\:\$options is never read, only written\.$#'
+			identifier: property.onlyWritten
+			count: 1
+			path: wp-internal-linking.php

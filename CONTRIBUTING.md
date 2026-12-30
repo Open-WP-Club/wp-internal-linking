@@ -34,6 +34,19 @@ Describe the problem you want to solve and why the feature would be useful.
 - Wrap user-facing strings in gettext calls with the plugin's text domain
 - Support PHP 8.2+ and the current WordPress version with the 2–3 major versions before it; no code for older versions
 
+## Quality checks
+
+`composer install` also installs git hooks from
+[openwpclub/dev-tools](https://github.com/Open-WP-Club/dev-tools): the
+pre-commit hook checks the staged files (coding standard and security sniffs,
+secrets, `ABSPATH` guards), the pre-push hook runs every check, PHPStan and the
+tests included. Run them yourself with `composer check`, and let PHPCS fix the
+formatting with `vendor/bin/owc-check --fix`. CI runs the same checks.
+
+Findings that predate the checks are listed in `phpcs.baseline.xml` and
+`phpstan-baseline.neon`; new code must be clean. When you fix one, run
+`vendor/bin/owc-check --baseline` to shrink the baseline.
+
 ## Questions?
 
 Feel free to open an issue for any questions about contributing.
