@@ -19,6 +19,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+define( 'WP_INTERNAL_LINKING_VERSION', '0.1.0' );
+
 class Internal_Linking {
 
 	/** Option that holds the word => post IDs map used on the front end. */
@@ -266,12 +268,12 @@ class Internal_Linking {
 	}
 
 	public function enqueue_admin_scripts( $hook ) {
-		if ( $hook == 'tools_page_internal-linking' ) {
-			wp_enqueue_style( 'internal-linking-admin-styles', plugins_url( 'css/style.css', __FILE__ ), array(), '0.1.0' );
+		if ( 'tools_page_internal-linking' === $hook ) {
+			wp_enqueue_style( 'internal-linking-admin-styles', plugins_url( 'css/style.css', __FILE__ ), array(), WP_INTERNAL_LINKING_VERSION );
 			wp_enqueue_script( 'mermaid', 'https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js', array(), '8.13.10', true );
 			wp_enqueue_script( 'file-saver', 'https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.0/FileSaver.min.js', array(), '2.0.0', true );
-			wp_enqueue_script( 'internal-linking-admin', plugins_url( 'js/admin.js', __FILE__ ), array( 'jquery' ), '0.1.0', true );
-			wp_enqueue_script( 'internal-linking-diagram', plugins_url( 'js/diagram.js', __FILE__ ), array( 'jquery', 'mermaid', 'file-saver', 'internal-linking-admin' ), '0.1.0', true );
+			wp_enqueue_script( 'internal-linking-admin', plugins_url( 'js/admin.js', __FILE__ ), array( 'jquery' ), WP_INTERNAL_LINKING_VERSION, true );
+			wp_enqueue_script( 'internal-linking-diagram', plugins_url( 'js/diagram.js', __FILE__ ), array( 'jquery', 'mermaid', 'file-saver', 'internal-linking-admin' ), WP_INTERNAL_LINKING_VERSION, true );
 			wp_localize_script(
 				'internal-linking-admin',
 				'ailAjax',
