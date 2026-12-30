@@ -5,7 +5,6 @@
 <violation file="wp-internal-linking.php" sniff="Squiz.PHP.DisallowSizeFunctionsInLoops.Found" signature="48fb635a09efc63b9234a16188babd987b9808bd"/>
 <violation file="wp-internal-linking.php" sniff="Squiz.PHP.DisallowSizeFunctionsInLoops.Found" signature="b81e48438f180bf9ba2e7d8d497a128332f48595"/>
 <violation file="wp-internal-linking.php" sniff="Universal.Files.SeparateFunctionsFromOO.Mixed" signature="1a4fb5b7c64a86b6fc7460f2880a30298169b456"/>
-<violation file="wp-internal-linking.php" sniff="Universal.Operators.StrictComparisons.LooseEqual" signature="3a027c4c3c31d3d318f56d447d1aeed143d2e0dc"/>
 <violation file="wp-internal-linking.php" sniff="WordPress.Files.FileName.InvalidClassFileName" signature="9b1ff5319537dd962d95dfceba4885a69f4e7116"/>
 <violation file="wp-internal-linking.php" sniff="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound" signature="2b86f212b6eaaff515d167c2ec6618bbb0af347e"/>
 <violation file="wp-internal-linking.php" sniff="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound" signature="1a4fb5b7c64a86b6fc7460f2880a30298169b456"/>
@@ -15,7 +14,6 @@
 <violation file="wp-internal-linking.php" sniff="WordPress.PHP.StrictInArray.MissingTrueStrict" signature="560432a74e92b1e5117b52432f9495316a45a631"/>
 <violation file="wp-internal-linking.php" sniff="WordPress.PHP.StrictInArray.MissingTrueStrict" signature="ab16912baf17b8e77f9c7abc141ce36c0d13423a"/>
 <violation file="wp-internal-linking.php" sniff="WordPress.PHP.StrictInArray.MissingTrueStrict" signature="b77c53b66a6170d673bf6c6be7e4c006112a2b36"/>
-<violation file="wp-internal-linking.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="3a027c4c3c31d3d318f56d447d1aeed143d2e0dc"/>
 <violation file="wp-internal-linking.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="a0c2ee4b91ac1aef5facb1efc01a4cf222fb0fd0"/>
 </phpcs-baseline>
 
