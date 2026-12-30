@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpcs-baseline version="3.13.6">
+<violation file="uninstall.php" sniff="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound" signature="c145854b4f51f9f0fb9f0e1fecc3d91cd41f46f7"/>
+<violation file="uninstall.php" sniff="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound" signature="e33e90fdc9287ad9387f2ddd4f2c4b9fa6e50abc"/>
+<violation file="wp-internal-linking.php" sniff="Squiz.PHP.DisallowSizeFunctionsInLoops.Found" signature="48fb635a09efc63b9234a16188babd987b9808bd"/>
+<violation file="wp-internal-linking.php" sniff="Squiz.PHP.DisallowSizeFunctionsInLoops.Found" signature="b81e48438f180bf9ba2e7d8d497a128332f48595"/>
+<violation file="wp-internal-linking.php" sniff="Universal.Files.SeparateFunctionsFromOO.Mixed" signature="1a4fb5b7c64a86b6fc7460f2880a30298169b456"/>
+<violation file="wp-internal-linking.php" sniff="Universal.Operators.StrictComparisons.LooseEqual" signature="3a027c4c3c31d3d318f56d447d1aeed143d2e0dc"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.Files.FileName.InvalidClassFileName" signature="9b1ff5319537dd962d95dfceba4885a69f4e7116"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedClassFound" signature="2b86f212b6eaaff515d167c2ec6618bbb0af347e"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedFunctionFound" signature="1a4fb5b7c64a86b6fc7460f2880a30298169b456"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.PHP.StrictInArray.MissingTrueStrict" signature="0ae53af29f6541b85737a367f6ed8590fe4d8ec1"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.PHP.StrictInArray.MissingTrueStrict" signature="2e9463adb699a9dee0df114d95f1f328cfa04d25"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.PHP.StrictInArray.MissingTrueStrict" signature="431b0b2458521226dd77fd3c9d0f750d088c72fc"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.PHP.StrictInArray.MissingTrueStrict" signature="560432a74e92b1e5117b52432f9495316a45a631"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.PHP.StrictInArray.MissingTrueStrict" signature="ab16912baf17b8e77f9c7abc141ce36c0d13423a"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.PHP.StrictInArray.MissingTrueStrict" signature="b77c53b66a6170d673bf6c6be7e4c006112a2b36"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="3a027c4c3c31d3d318f56d447d1aeed143d2e0dc"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="5340cdae0b3ccc27b9746cd88945be6a4a2b965f"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="a0c2ee4b91ac1aef5facb1efc01a4cf222fb0fd0"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="b4803b2af5b86a15d10aa2253b78a6b2cfa70368"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="be991a9ff63147828463c66d1836379e72dbf3d5"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.PHP.YodaConditions.NotYoda" signature="f7d2dd0fcb8b905219c8afe63ab39b2ce3fd4bb2"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.Security.NonceVerification.Recommended" signature="2994f5dfdfbeea3a51bd6eb6bc651b1980487cc3"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.Security.NonceVerification.Recommended" signature="5340cdae0b3ccc27b9746cd88945be6a4a2b965f"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.Security.NonceVerification.Recommended" signature="9dd2a89c6e9fb1f6c12b106a93a8343d5f3df8b4"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.Security.NonceVerification.Recommended" signature="b4803b2af5b86a15d10aa2253b78a6b2cfa70368"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.Security.NonceVerification.Recommended" signature="be991a9ff63147828463c66d1836379e72dbf3d5"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.Security.NonceVerification.Recommended" signature="ebec3cd403b1839424fc16d0b38a45377960cb2c"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.Security.NonceVerification.Recommended" signature="ed87db1a31cb81102877e44cd89ac2a863bcb436"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.Security.NonceVerification.Recommended" signature="f7d2dd0fcb8b905219c8afe63ab39b2ce3fd4bb2"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.Security.ValidatedSanitizedInput.InputNotSanitized" signature="ebec3cd403b1839424fc16d0b38a45377960cb2c"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.Security.ValidatedSanitizedInput.InputNotValidated" signature="5340cdae0b3ccc27b9746cd88945be6a4a2b965f"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.Security.ValidatedSanitizedInput.MissingUnslash" signature="2994f5dfdfbeea3a51bd6eb6bc651b1980487cc3"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.Security.ValidatedSanitizedInput.MissingUnslash" signature="ab320893d7fa7bcc3e0df3dd5ee3cb0f6111c8c9"/>
+<violation file="wp-internal-linking.php" sniff="WordPress.Security.ValidatedSanitizedInput.MissingUnslash" signature="ebec3cd403b1839424fc16d0b38a45377960cb2c"/>
+</phpcs-baseline>
+

@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<ruleset name="wp-internal-linking">
+	<description>Coding standard for wp-internal-linking: the shared Open WP Club rules.</description>
+
+	<file>wp-internal-linking.php</file>
+	<file>uninstall.php</file>
+
+	<rule ref="OpenWPClub"/>
+
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="wp-internal-linking"/>
+			</property>
+		</properties>
+	</rule>
+
+	<rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+		<properties>
+			<property name="prefixes" type="array">
+				<element value="wp_internal_linking"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>
